@@ -1,0 +1,76 @@
+-- LocalScript
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+
+-- RemoteEvent
+local hugEvent = ReplicatedStorage:WaitForChild("Events"):WaitForChild("HugEvents")
+
+-- Estado del loop
+local looping = false
+
+-- Crear ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "HugLoopGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Crear botón pequeño y mobile-friendly
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 50, 0, 25) -- más pequeño
+button.Position = UDim2.new(0.5, -25, 0.85, -40) 
+-- centrado horizontal y un bloque arriba del inventario
+button.Text = "OFF"
+button.TextScaled = true -- escala el texto automáticamente
+button.BackgroundColor3 = Color3.fromRGB(100, 200, 100)
+button.BorderSizePixel = 2
+button.Parent = screenGui
+
+-- Hacer draggable
+button.Active = true
+button.Draggable = true
+
+-- Detectar arrastre para evitar clicks accidentales
+local dragging = false
+local mouseDownPosition
+
+button.MouseButton1Down:Connect(function(x, y)
+    dragging = false
+    mouseDownPosition = Vector2.new(x, y)
+end)
+
+button.MouseMoved:Connect(function(x, y)
+    if mouseDownPosition then
+        local delta = Vector2.new(x, y) - mouseDownPosition
+        if delta.Magnitude > 5 then -- si moviste más de 5 píxeles, se considera arrastre
+            dragging = true
+        end
+    end
+end)
+
+button.MouseButton1Up:Connect(function()
+    mouseDownPosition = nil
+end)
+
+-- Click solo si no se estaba arrastrando
+button.MouseButton1Click:Connect(function()
+    if not dragging then
+        looping = not looping
+        button.Text = looping and "ON" or "OFF"
+    end
+end)
+
+-- Loop que envía el HugEvent a todos los jugadores mientras looping == true
+spawn(function()
+    while true do
+        if looping then
+            for _, target in pairs(Players:GetPlayers()) do
+                if target ~= player then
+                    hugEvent:FireServer("Hug", target)
+                end
+            end
+        end
+        task.wait(0.5)
+    end
+end)
